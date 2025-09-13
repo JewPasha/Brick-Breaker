@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+    <title>Brick Breaker</title>
+    <meta charset="utf-8" />
+    <style>
+        /* Basic styling for the game board and controls */
+        #gameBoard {
+            width: 400px;
+            height: 500px;
+            position: relative;
+            border: 10px solid rgb(209, 99, 21);
+            background-color: black;
+        }
+
+        .brick {
+            position: absolute;
+            width: 50px;
+            height: 20px;
+        }
+
+        .ball {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: white;
+            border-radius: 50%;
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        .paddle {
+            position: absolute;
+            width: 75px;
+            height: 20px;
+            background-color: rgb(218, 27, 183);
+            bottom: 10px;
+            left: 165px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="gameBoard">
+        <!-- Bricks and ball will be placed here -->
+    </div>
+    <div class="controls">
+        <button id="startBtn">Start</button>
+        <button id="stopBtn">Stop</button>
+        <button id="restartBtn">Restart</button>
+    </div>
+    <div class="scoreboard">
+        <span>Lives: <span id="lives">5</span></span>
+        <span>Score: <span id="score">0</span></span>
+        <span>Time: <span id="timer">2:00</span></span>
+    </div>
+    <script>
+        // Function to generate a single brick
+        function createBrick(color, x, y) {
+            const brick = document.createElement("div");
+            brick.classList.add("brick");
+            brick.style.backgroundColor = color;
+            brick.style.left = x + "px";
+            brick.style.top = y + "px";
+            return brick;
+        }
+
+
+
+        // Function to generate bricks and place them on the game board
+        function generateBricks() {
+            const colors = ["blue", "green", "yellow", "white"];
+            let x = 10, y = 50;  // Starting positions adjusted to leave space at the top and fit within the black background
+            for (let row = 0; row < 4; row++) {  // Reduced the number of rows to 4 to fit within the background
+                const color = colors[row];  // Assign color based on row for proportional XP
+                for (let col = 0; col < 7; col++) {
+                    const brick = createBrick(color, x, y);
+                    document.getElementById("gameBoard").appendChild(brick);
+                    x += 55;  // Next brick's x-coordinate (50px width + 5px gap)
+                }
+                x = 10;  // Reset x-coordinate for the next row
+                y += 25;  // Next row's y-coordinate (20px height + 5px gap)
+            }
+        }
+
+
+        // Initialize ball
+        const ball = document.createElement("div");
+        ball.classList.add("ball");
+        ball.style.left = "195px";  // Starting x-coordinate
+        ball.style.top = "400px";  // Starting y-coordinate
+        document.getElementById("gameBoard").appendChild(ball);
+
+        // Initial speed and direction of the ball
+        let dx = 2;  // Horizontal speed
+        let dy = -2;  // Vertical speed
+
+        // Game state variables
+        let isGameRunning = false;
+        let lives = 5;
+        let score = 0;
+
+        // Initialize scoreboard elements
+        const livesElement = document.getElementById("lives");
+        const scoreElement = document.getElementById("score");
+
+
+        // Initialize paddle
+        const paddle = document.createElement("div");
+        paddle.classList.add("paddle");
+        paddle.style.left = '165px';  // Starting x-coordinate
+        paddle.style.bottom = '10px'; // Starting y-coordinate (from the bottom)
+        document.getElementById("gameBoard").appendChild(paddle);
+        // Function to reset the game to its initial state
+        function resetGame() {
+            ball.style.left = "195px";
+            ball.style.top = "300px";  // Starting y-coordinate adjusted to fit within the black background
+            paddle.style.left = "165px";  // Reset paddle position
+            dx = 2;
+            dy = -2;
+            lives = 5;
+            score = 0;
+            livesElement.textContent = lives;
+            scoreElement.textContent = score;
+            // Remove old bricks before generating new ones
+            const oldBricks = document.querySelectorAll(".brick");
+            oldBricks.forEach((brick) => {
+                brick.remove();
+            });
+            generateBricks();
+        }
+
+        // Attach event listener for arrow keys to move the paddle
+        document.addEventListener("keydown", function (event) {
+            const paddle = document.querySelector(".paddle");
+            let paddleX = parseInt(paddle.style.left);
+            if (event.code === "ArrowLeft" && paddleX > 0) {
+                paddle.style.left = (paddleX - 10) + "px";
+            }
+            if (event.code === "ArrowRight" && paddleX < 325) {
+                paddle.style.left = (paddleX + 10) + "px";
+            }
+        });
+
+        function resetGame() {
+            ball.style.left = "195px";
+            ball.style.top = "400px";
+            dx = 2;
+            dy = -2;
+            lives = 5;
+            score = 0;
+            livesElement.textContent = lives;
+            scoreElement.textContent = score;
+            generateBricks();
+        }
+
+        // Function to toggle game state (start/pause)
+        function toggleGame() {
+            isGameRunning = !isGameRunning;
+            if (isGameRunning) {
+                gameLoop();
+            }
+        }
+
+        // Attach event listeners to buttons
+        document.getElementById("startBtn").addEventListener("click", () => {
+            isGameRunning = true;
+            gameLoop();
+        });
+        document.getElementById("stopBtn").addEventListener("click", () => {
+            isGameRunning = false;
+        });
+        document.getElementById("restartBtn").addEventListener("click", () => {
+            resetGame();
+            toggleGame();
+        });
+
+        // Attach event listener for "Space" key
+        document.addEventListener("keydown", (event) => {
+            if (event.code === "Space") {
+                toggleGame();
+            }
+        });
+
+        // Initialize timer elements
+        const timerElement = document.getElementById("timer");
+
+        // Countdown timer logic
+        let remainingTime = 2 * 60;  // 2 minutes in seconds
+        setInterval(() => {
+            if (!isGameRunning) return;
+            remainingTime -= 1;
+            const minutes = Math.floor(remainingTime / 60);
+            const seconds = remainingTime % 60;
+            timerElement.textContent = minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+            if (remainingTime <= 0) {
+                isGameRunning = false;
+                alert("Time is up! Final Score: " + score);
+            }
+        }, 1000);
+
+        // Function to check collision between two elements
+        function isColliding(a, b) {
+            const aRect = a.getBoundingClientRect();
+            const bRect = b.getBoundingClientRect();
+            return !(
+                aRect.top > bRect.bottom ||
+                aRect.bottom < bRect.top ||
+                aRect.left > bRect.right ||
+                aRect.right < bRect.left
+            );
+        }
+
+        // Function to update the game when a brick is hit
+        function hitBrick(brick) {
+            const color = brick.style.backgroundColor;
+            if (color === "blue") score += 50;
+            if (color === "green") score += 20;
+            if (color === "yellow") score += 10;
+            if (color === "white") score += 5;
+            scoreElement.textContent = score;
+            brick.remove();
+        }
+
+        // Main game loop using requestAnimationFrame
+        function gameLoop() {
+            if (!isGameRunning) return;
+            let ballX = parseInt(ball.style.left);
+            let ballY = parseInt(ball.style.top);
+
+            // Check for collision with bricks
+            const bricks = document.querySelectorAll(".brick");
+            bricks.forEach((brick) => {
+                if (isColliding(ball, brick)) {
+                    dy = -dy;;
+                    hitBrick(brick);
+                }
+            });
+            // Check if all bricks are gone
+            if (bricks.length === 0) {
+                isGameRunning = false;
+                alert("You won! Final Score: " + score);
+                return;  // Exit the game loop
+            }
+            const paddle = document.querySelector(".paddle");
+            let paddleX = parseInt(paddle.style.left);  // get the X-coordinate
+            let paddleY = 480;
+            console.log(`Ball: (${ballX}, ${ballY}) Paddle: (${paddleX}, ${paddleY})`);
+
+            if (
+                ballY + dy + 10 >= paddleY &&
+                ballY + dy <= paddleY + 20 &&
+                ballX + dx >= paddleX &&
+                ballX + dx <= paddleX + 75
+            ) {
+                console.log("Collided with paddle");
+                dy = -dy;
+            }
+
+            // Collision detection with walls
+            if (ballX < 0 || ballX > 390) dx = -dx;
+            if (ballY < 0) dy = -dy;;
+            if (ballY > 490) {
+                dy = -dy;;
+                lives -= 1;
+                livesElement.textContent = lives;
+                if (lives < 1) {
+                    isGameRunning = false;
+                    alert("Game Over! Final Score: " + score);
+                }
+            }
+
+            // Update ball position
+            ball.style.left = (ballX + dx) + "px";
+            ball.style.top = (ballY + dy) + "px";
+
+            // Continue the game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize the game board with bricks and ball
+        generateBricks();
+        resetGame();
+        resetGame();
+    </script>
+</body>
+
+</html>
